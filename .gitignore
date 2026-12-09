@@ -1,0 +1,22 @@
+# кэш сборки: build.mjs скачивает библиотеки при необходимости
+/vendor/
+
+# профиль headless Chrome, который создаёт e2e
+/.tmp/
+
+# зависимости, если появится npm
+/node_modules/
+
+# секреты и локальные настройки
+.env
+.env.*
+!.env.example
+
+# логи
+*.log
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

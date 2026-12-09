@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Расходы на декабрь — планировщик обязательных трат</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f5f9;
+    --card: #ffffff;
+    --ink: #151a24;
+    --muted: #6b7280;
+    --line: #e6e8ee;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --green: #0f9d64;
+    --green-soft: #e7f6ef;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -16px rgba(16, 24, 40, .18);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [v-cloak] { display: none; }
+
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 40px 20px 64px;
+  }
+
+  /* ---------- header ---------- */
+  .top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 28px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+  }
+
+  .sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 560px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px var(--green-soft);
+  }
+
+  .dot.warn { background: #d97706; box-shadow: 0 0 0 3px #fef3c7; }
+
+  /* ---------- month switch ---------- */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .month-select {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .month-select > span:first-child {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .select-wrap { position: relative; display: block; }
+
+  .select-wrap select {
+    appearance: none;
+    -webkit-appearance: none;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 11px 42px 11px 15px;
+    min-width: 268px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: border-color .15s, box-shadow .15s;
+  }
+
+  .select-wrap select:hover { border-color: #cfd3e0; }
+
+  .select-wrap select:focus {
+    outline: none;
+    border-color: #a5a6f6;
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid #8b90a0;
+    border-bottom: 2px solid #8b90a0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  /* ---------- cards ---------- */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px;
+  }
+
+  .panel h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    letter-spacing: -.01em;
+  }
+
+  .panel .hint {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) auto;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+    min-width: 0;
+  }
+
+  .stat .label {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    white-space: nowrap;
+  }
+
+  .stat .value {
+    font-size: 23px;
+    font-weight: 650;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stat .meta {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .stat.paid .value { color: var(--green); }
+
+  .donut-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .donut { width: 74px; height: 74px; flex: 0 0 auto; }
+
+  .donut-track { stroke: #eceef4; }
+
+  .donut-value {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dasharray .45s ease, stroke .3s ease;
+  }
+
+  .donut-value.full { stroke: var(--green); }
+
+  .donut-label {
+    font-size: 8.4px;
+    font-weight: 700;
+    fill: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .donut-caption { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+
+  .donut-caption b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
+
+  /* ---------- layout ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  /* ---------- chart ---------- */
+  .bars { display: flex; flex-direction: column; gap: 11px; }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) auto;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .bar-label {
+    font-size: 13px;
+    color: #374151;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bar-row.done .bar-label { color: var(--muted); }
+
+  .bar-track {
+    height: 10px;
+    background: #f0f2f7;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6366f1, #4f46e5);
+    transition: width .45s cubic-bezier(.22, .61, .36, 1);
+  }
+
+  .bar-fill.paid { background: linear-gradient(90deg, #34d399, #0f9d64); }
+
+  .bar-amount {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    white-space: nowrap;
+    text-align: right;
+    min-width: 92px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 18px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .legend .i-paid { background: var(--green); }
+  .legend .i-todo { background: var(--accent); }
+
+  /* ---------- form ---------- */
+  .field { margin-bottom: 14px; }
+
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fbfbfd;
+    font: inherit;
+    color: var(--ink);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+
+  .field input:focus {
+    border-color: #a5a6f6;
+    background: #fff;
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .field input::placeholder { color: #9aa1ad; }
+
+  .btn {
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .12s, box-shadow .12s, background .15s;
+    box-shadow: 0 6px 16px -10px rgba(79, 70, 229, .9);
+  }
+
+  .btn:hover { background: #4338ca; }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible { outline: 2px solid #a5a6f6; outline-offset: 2px; }
+
+  .err {
+    margin: 0 0 12px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: #fef2f2;
+    color: #b42318;
+    font-size: 13px;
+  }
+
+  .form-note {
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .slider-field { margin-bottom: 16px; }
+
+  .slider-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .slider-head label { margin: 0; }
+
+  .slider-value {
+    flex: 0 0 auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slider {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .slider:focus-visible {
+    outline: 2px solid #a5a6f6;
+    outline-offset: 4px;
+    border-radius: 999px;
+  }
+
+  .slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg,
+      var(--accent) 0%, var(--accent) var(--fill, 0%),
+      #eceef4 var(--fill, 0%), #eceef4 100%);
+  }
+
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -7px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(16, 24, 40, .2);
+    transition: box-shadow .15s;
+  }
+
+  .slider:hover::-webkit-slider-thumb { box-shadow: 0 2px 10px rgba(79, 70, 229, .35); }
+
+  .slider::-moz-range-track { height: 6px; border-radius: 999px; background: #eceef4; }
+  .slider::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--accent); }
+  .slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(16, 24, 40, .2);
+  }
+
+  .slider:disabled { opacity: .55; cursor: default; }
+  .slider:disabled::-webkit-slider-thumb { box-shadow: none; }
+
+  .slider-scale {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .split-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 2px 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fbfbfd;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+
+  .split-toggle:hover { border-color: #cfd3e0; }
+
+  .split-toggle.off { cursor: default; opacity: .7; }
+  .split-toggle.off:hover { border-color: var(--line); }
+
+  .split-toggle .cb { margin-top: 1px; flex: 0 0 auto; }
+
+  .split-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .split-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #374151;
+  }
+
+  .split-note {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .range-preview {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .range-preview b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- list ---------- */
+  .list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .chip {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12.5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+
+  .chip:hover { border-color: #cfd3e0; color: var(--ink); }
+
+  .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .chip .n {
+    opacity: .7;
+    margin-left: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rows { display: flex; flex-direction: column; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto 34px;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .row:last-child { border-bottom: 0; }
+
+  .row.done .row-title {
+    color: #9aa1ad;
+    text-decoration: line-through;
+    text-decoration-color: #c4c8d2;
+  }
+
+  .row.fresh { animation: flash 1.1s ease; }
+
+  @keyframes flash {
+    0% { background: var(--accent-soft); }
+    100% { background: transparent; }
+  }
+
+  .cb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border: 1.6px solid #c9ccd6;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    position: relative;
+    transition: background .15s, border-color .15s;
+    flex: 0 0 auto;
+  }
+
+  .cb:hover { border-color: #9aa1ad; }
+
+  .cb:checked {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .cb:checked::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 2.5px;
+    width: 5px;
+    height: 10px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .cb:focus-visible { outline: 2px solid #a5a6f6; outline-offset: 2px; }
+
+  .cb:disabled { opacity: .45; cursor: default; }
+
+  .row-title {
+    font-size: 14.5px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-amount {
+    font-size: 14.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-weight: 550;
+  }
+
+  .row-del {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #b6bac6;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+
+  .row-del:hover { background: #fef2f2; color: #d92d20; }
+  .row-del:focus-visible { outline: 2px solid #a5a6f6; outline-offset: 2px; }
+
+  .empty {
+    padding: 34px 10px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .list-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .list-foot strong {
+    font-size: 19px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
+  }
+
+  /* ---------- misc ---------- */
+  .banner {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+    border-radius: 12px;
+    font-size: 13.5px;
+  }
+
+  .banner.bad { border-color: #fecaca; background: #fef2f2; color: #b42318; }
+
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 90px 20px;
+    color: var(--muted);
+  }
+
+  .spinner {
+    width: 30px;
+    height: 30px;
+    border: 3px solid #e6e8ee;
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toasts {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+    max-width: calc(100vw - 32px);
+    pointer-events: none;
+  }
+
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 14px 11px 18px;
+    background: #151a24;
+    color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .55);
+    font-size: 13.5px;
+    max-width: 100%;
+    pointer-events: auto;
+  }
+
+  .toast button {
+    border: 0;
+    background: transparent;
+    color: #a5b4fc;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+
+  .toast button:hover { color: #fff; }
+
+  .foot {
+    margin-top: 22px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .foot code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: #eceef4;
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+
+  @media (max-width: 860px) {
+    .page { padding: 26px 14px 48px; }
+    h1 { font-size: 24px; }
+    .top { flex-direction: column; gap: 14px; }
+    .controls { width: 100%; align-items: stretch; }
+    .month-select { width: 100%; align-items: stretch; }
+    .select-wrap select { width: 100%; min-width: 0; }
+    .controls .badge { align-self: flex-start; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .donut-card { grid-column: span 2; }
+    .grid { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto; }
+    .row { grid-template-columns: 22px minmax(0, 1fr) auto 34px; }
+  }
+
+  @media (max-width: 520px) {
+    .stats { grid-template-columns: 1fr; }
+    .donut-card { grid-column: auto; }
+    .bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; }
+    .bar-label { grid-column: 1; grid-row: 1; white-space: normal; overflow: visible; text-overflow: clip; }
+    .bar-amount { grid-column: 2; grid-row: 1; min-width: 0; font-size: 12.5px; }
+    .bar-track { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>
+</head>
+<body>
+<div id="app" v-cloak>
+  <div class="page">
+    <header class="top">
+      <div>
+        <div class="eyebrow">Планировщик обязательных трат</div>
+        <h1>Расходы на {{ monthTitle.toLowerCase() }}</h1>
+        <p class="sub">
+          Список необходимых трат на месяц, отметки об оплате и график распределения.
+          Приложение работает офлайн: Vue&nbsp;3 + SQLite (sql.js) внутри одного HTML-файла.
+        </p>
+      </div>
+      <div class="controls">
+        <label class="month-select">
+          <span>Месяц</span>
+          <span class="select-wrap">
+            <select v-model="selectedMonth" aria-label="Выбор месяца">
+              <option v-for="m in monthOptions" :key="m.key" :value="m.key">
+                {{ m.title }} — {{ m.count ? money(m.total) : 'пусто' }}
+              </option>
+            </select>
+          </span>
+        </label>
+        <div class="badge">
+          <span class="dot" :class="{ warn: persistError || !ready }"></span>
+          <span>{{ ready ? (persistError ? 'SQLite · без сохранения' : 'SQLite готова') : 'Запуск SQLite…' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="banner bad" v-if="fatal">
+      <div>
+        <b>Не удалось запустить базу.</b><br>
+        {{ fatal }}
+      </div>
+    </div>
+
+    <div class="banner" v-if="!fatal && persistError">
+      <div>
+        <b>Браузер не даёт сохранить данные.</b><br>
+        SQLite работает, но после перезагрузки страницы список вернётся к исходному:
+        localStorage заблокирован (приватный режим или строгие настройки).
+      </div>
+    </div>
+
+    <div class="loading" v-if="!ready && !fatal">
+      <div class="spinner"></div>
+      <div>Загружаю SQLite…</div>
+    </div>
+
+    <template v-if="ready && !fatal">
+      <section class="stats">
+        <div class="stat">
+          <div class="label">Всего запланировано</div>
+          <div class="value">{{ money(total) }}</div>
+          <div class="meta">{{ allCount }} {{ plural(allCount, 'позиция', 'позиции', 'позиций') }} {{ monthInCase }}</div>
+        </div>
+        <div class="stat paid">
+          <div class="label">Уже оплачено</div>
+          <div class="value">{{ money(paid) }}</div>
+          <div class="meta">{{ doneCount }} из {{ allCount }} отмечено</div>
+        </div>
+        <div class="stat">
+          <div class="label">Осталось оплатить</div>
+          <div class="value">{{ money(left) }}</div>
+          <div class="meta">{{ todoCount }} {{ plural(todoCount, 'позиция', 'позиции', 'позиций') }} без отметки</div>
+        </div>
+        <div class="donut-card">
+          <svg class="donut" viewBox="0 0 36 36" role="img" :aria-label="'Оплачено ' + paidPercentText + '%'">
+            <circle class="donut-track" cx="18" cy="18" r="15.9155" fill="none" stroke-width="3.6"></circle>
+            <circle class="donut-value" v-if="paid > 0" :class="{ full: paidPercent >= 99.95 }" cx="18" cy="18" r="15.9155"
+                    fill="none" stroke-width="3.6"
+                    :stroke-dasharray="paidPercent.toFixed(2) + ' ' + (100 - paidPercent).toFixed(2)"
+                    transform="rotate(-90 18 18)"></circle>
+            <text class="donut-label" x="18" y="19.6" text-anchor="middle">{{ paidPercentText }}%</text>
+          </svg>
+          <div class="donut-caption">
+            <b>Готовность</b>
+            оплачено<br>{{ doneCount }} из {{ allCount }}
+          </div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <article class="panel">
+          <h2>График трат</h2>
+          <p class="hint">Длина полосы — сумма траты, цвет — статус оплаты.</p>
+
+          <div class="bars" v-if="chartRows.length">
+            <div class="bar-row" :class="{ done: isDone(r) }" v-for="r in chartRows" :key="'bar-' + r.id">
+              <div class="bar-label" :title="r.title">{{ r.title }}</div>
+              <div class="bar-track">
+                <div class="bar-fill" :class="{ paid: isDone(r) }" :style="{ width: barWidth(r) + '%' }"></div>
+              </div>
+              <div class="bar-amount">{{ money(r.amount) }}</div>
+            </div>
+          </div>
+          <div class="empty" v-else>В этом месяце пока нет трат — добавьте первую.</div>
+
+          <div class="legend" v-if="chartRows.length">
+            <span><i class="i-paid"></i>оплачено</span>
+            <span><i class="i-todo"></i>к оплате</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>Добавить трату</h2>
+          <p class="hint">Ползунок задаёт, на сколько месяцев вперёд создать записи; чекбокс делит сумму между ними.</p>
+
+          <form @submit.prevent="addItem" novalidate>
+            <div class="field">
+              <label for="f-title">Название</label>
+              <input id="f-title" ref="titleInput" v-model="form.title" type="text" maxlength="80"
+                     placeholder="Например: подарки на Новый год" autocomplete="off"
+                     @input="formError = ''">
+            </div>
+            <div class="field">
+              <label for="f-amount">Сумма, ₽</label>
+              <input id="f-amount" v-model="form.amount" type="text" inputmode="decimal"
+                     placeholder="0" autocomplete="off" @input="formError = ''">
+            </div>
+            <div class="field slider-field">
+              <div class="slider-head">
+                <label for="f-months">На сколько месяцев</label>
+                <span class="slider-value">{{ form.monthsCount }} {{ plural(form.monthsCount, 'месяц', 'месяца', 'месяцев') }}</span>
+              </div>
+              <input id="f-months" class="slider" type="range" min="1" :max="maxMonths" step="1"
+                     v-model.number="form.monthsCount" :disabled="maxMonths < 2"
+                     :style="{ '--fill': sliderFill + '%' }"
+                     :aria-valuetext="rangeAria">
+              <div class="slider-scale">
+                <span>{{ monthTitle.toLowerCase() }}</span>
+                <span>{{ lastMonthTitle.toLowerCase() }}</span>
+              </div>
+            </div>
+            <label class="split-toggle" :class="{ off: form.monthsCount < 2 }">
+                <input class="cb" type="checkbox" v-model="form.split" :disabled="form.monthsCount < 2">
+                <span class="split-text">
+                  <span class="split-title">Разделить сумму на месяцы</span>
+                  <span class="split-note" v-if="form.monthsCount < 2">Доступно, когда ползунок на 2+ месяца</span>
+                  <span class="split-note" v-else-if="form.split && previewAmount">
+                    {{ money(previewAmount) }} → {{ money(perMonthAmount) }} в месяц<template v-if="splitShare && !splitShare.same">, остаток — в последнем</template>
+                  </span>
+                  <span class="split-note" v-else-if="previewAmount">
+                    Сумма {{ money(previewAmount) }} повторится в каждом из {{ form.monthsCount }}
+                  </span>
+                  <span class="split-note" v-else>Делит сумму между месяцами, округляя вверх до целого рубля</span>
+                </span>
+            </label>
+            <p class="range-preview" v-if="form.monthsCount > 1">
+              Добавлю {{ form.monthsCount }} {{ plural(form.monthsCount, 'запись', 'записи', 'записей') }}:
+              <b>{{ monthTitle.toLowerCase() }} — {{ rangeEndMonth.title.toLowerCase() }}</b>.
+              <template v-if="previewAmount">
+                По <b>{{ money(perMonthAmount) }}</b> в каждом<template v-if="splitActive && splitShare && !splitShare.same">, последний — <b>{{ money(lastMonthAmount) }}</b></template>, всего <b>{{ money(seriesTotal) }}</b>.
+              </template>
+            </p>
+            <p class="err" v-if="formError">{{ formError }}</p>
+            <button class="btn" type="submit">Добавить в {{ monthAccusative }}</button>
+          </form>
+
+          <p class="form-note">Сумму можно вводить с запятой: <b>1 500,50</b></p>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="list-head">
+          <div>
+            <h2 style="margin-bottom:2px">Список трат</h2>
+            <p class="hint" style="margin:0">Отметьте чекбоксом то, что уже оплачено.</p>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" v-for="f in filters" :key="f.id"
+                    :class="{ active: filter === f.id }" @click="filter = f.id">
+              {{ f.label }}<span class="n">{{ countFor(f.id) }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="rows" v-if="filtered.length">
+          <div class="row" :class="{ done: isDone(r), fresh: r.id === lastAddedId }" v-for="r in filtered" :key="r.id">
+            <input class="cb" :id="'cb-' + r.id" type="checkbox" :checked="isDone(r)"
+                   @change="toggle(r, $event.target.checked)">
+            <label class="row-title" :for="'cb-' + r.id" :title="r.title">{{ r.title }}</label>
+            <span class="row-amount">{{ money(r.amount) }}</span>
+            <button class="row-del" type="button" :aria-label="'Удалить: ' + r.title" @click="remove(r)">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="empty" v-else>
+          {{ filter === 'all' ? 'В этом месяце пока нет трат — добавьте первую.' : 'В этой выборке пока ничего нет.' }}
+        </div>
+
+        <div class="list-foot">
+          <span>
+            Итого по выборке: {{ filtered.length }} {{ plural(filtered.length, 'позиция', 'позиции', 'позиций') }}
+            на {{ money(filteredSum) }}
+          </span>
+          <span>Всего за {{ monthAccusative }}: <strong>{{ money(total) }}</strong></span>
+        </div>
+      </section>
+
+      <p class="foot">
+        За {{ months.length }} {{ plural(months.length, 'месяц', 'месяца', 'месяцев') }} запланировано
+        <b>{{ money(grandTotal) }}</b>, из них оплачено <b>{{ money(grandPaid) }}</b>.<br>
+        Данные хранятся локально: SQLite-база (sql.js / WebAssembly) сериализуется в
+        <code>localStorage</code> этого браузера. Никаких сетевых запросов страница не делает —
+        откройте файл и работайте офлайн.
+      </p>
+    </template>
+
+    <div class="toasts" v-if="toast">
+      <div class="toast">
+        <span>{{ toast.text }}</span>
+        <button v-if="toast.actionLabel" type="button" @click="runToastAction">{{ toast.actionLabel }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <p style="padding:24px;font-family:sans-serif">Для работы приложения нужен включённый JavaScript.</p>
+</noscript>
+
+<script>/*__VUE_JS__*/</script>
+<script>/*__SQLJS_JS__*/</script>
+<script id="wasm-b64" type="text/plain">__WASM_B64__</script>
+
+<script>
+(function () {
+  'use strict';
+
+  // Месяцы подряд, начиная с декабря 2026 (сейчас — до мая 2027).
+  // Добавить ещё месяц — одна строка: key = 'YYYY-MM', title для заголовка, inCase для фраз «в январе 2027».
+  var MONTHS = [
+    { key: '2026-12', title: 'Декабрь 2026', inCase: 'в декабре 2026' },
+    { key: '2027-01', title: 'Январь 2027', inCase: 'в январе 2027' },
+    { key: '2027-02', title: 'Февраль 2027', inCase: 'в феврале 2027' },
+    { key: '2027-03', title: 'Март 2027', inCase: 'в марте 2027' },
+    { key: '2027-04', title: 'Апрель 2027', inCase: 'в апреле 2027' },
+    { key: '2027-05', title: 'Май 2027', inCase: 'в мае 2027' }
+  ];
+  var DEFAULT_MONTH = MONTHS[0].key;
+  var CURRENCY = 'RUB';
+  var STORAGE_KEY = 'reqfee.sqlite.v1';
+  var MONTH_STORAGE_KEY = 'reqfee.month.v1';
+
+  function readSavedMonth() {
+    try {
+      var key = window.localStorage.getItem(MONTH_STORAGE_KEY);
+      for (var i = 0; i < MONTHS.length; i++) {
+        if (MONTHS[i].key === key) return key;
+      }
+    } catch (e) { /* localStorage недоступен — остаётся месяц по умолчанию */ }
+    return DEFAULT_MONTH;
+  }
+
+  function monthByKey(key) {
+    for (var i = 0; i < MONTHS.length; i++) {
+      if (MONTHS[i].key === key) return MONTHS[i];
+    }
+    return MONTHS[0];
+  }
+
+  var WASM_B64 = (document.getElementById('wasm-b64') || {}).textContent || '';
+
+  /* ---------- helpers ---------- */
+
+  function base64ToBytes(b64) {
+    var bin = atob(String(b64).replace(/\s+/g, ''));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function bytesToBase64(bytes) {
+    var chunk = 0x8000;
+    var out = '';
+    for (var i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(out);
+  }
+
+  function sum(rows) {
+    return rows.reduce(function (acc, r) { return acc + Number(r.amount || 0); }, 0);
+  }
+
+  function isDone(row) { return !!row.done; }
+
+  function parseAmount(raw) {
+    var s = String(raw == null ? '' : raw).replace(/[\s\u00a0]/g, '').replace(',', '.');
+    if (!/^\d{1,12}(\.\d{1,2})?$/.test(s)) return null;
+    var n = Number(s);
+    if (!isFinite(n) || n <= 0) return null;
+    return Math.round(n * 100) / 100;
+  }
+
+  var moneyFmtInt = new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency: CURRENCY,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  });
+
+  var moneyFmtFrac = new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency: CURRENCY,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+  // Рубли без копеек — без хвоста «,00»; суммы с копейками — ровно два знака.
+  function formatMoney(value) {
+    var n = Number(value) || 0;
+    var whole = Math.abs(n - Math.round(n)) < 1e-9;
+    return (whole ? moneyFmtInt : moneyFmtFrac).format(n);
+  }
+
+  /* ---------- SQLite layer ---------- */
+
+  var SCHEMA = [
+    'CREATE TABLE IF NOT EXISTS expenses (',
+    '  id INTEGER PRIMARY KEY AUTOINCREMENT,',
+    '  title TEXT NOT NULL,',
+    '  amount REAL NOT NULL CHECK (amount > 0),',
+    '  done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),',
+    '  month TEXT NOT NULL,',
+    '  created_at TEXT NOT NULL DEFAULT (datetime(\'now\'))',
+    ');',
+    'CREATE INDEX IF NOT EXISTS idx_expenses_month ON expenses (month);'
+  ].join('\n');
+
+  var SEED = [
+    { title: 'Аренда квартиры', amount: 35000, done: 1 },
+    { title: 'Коммунальные услуги', amount: 6400, done: 1 },
+    { title: 'Продукты на праздничный стол', amount: 9500, done: 0 },
+    { title: 'Подарки на Новый год', amount: 14000, done: 0 },
+    { title: 'Ёлка и украшения', amount: 3200, done: 0 },
+    { title: 'Бензин и транспорт', amount: 4500, done: 1 },
+    { title: 'Аптека', amount: 1800, done: 0 },
+    { title: 'Подписки и сервисы', amount: 1200, done: 0 }
+  ];
+
+  var store = {
+    db: null,
+    storageOk: true,
+
+    init: function () {
+      var self = this;
+      var saved = null;
+
+      return initSqlJs({ wasmBinary: base64ToBytes(WASM_B64) }).then(function (SQL) {
+        try { saved = window.localStorage.getItem(STORAGE_KEY); }
+        catch (e) { saved = null; self.storageOk = false; }
+
+        self.db = saved ? new SQL.Database(base64ToBytes(saved)) : new SQL.Database();
+        self.db.run(SCHEMA);
+
+        // Демо-набор только при самом первом запуске: пустая база => декабрь с примером трат.
+        // Остальные месяцы начинаются пустыми и наполняются пользователем.
+        if (!saved) self.seed();
+
+        self.persist();
+        return self;
+      });
+    },
+
+    seed: function () {
+      var stmt = this.db.prepare('INSERT INTO expenses (title, amount, done, month) VALUES (?, ?, ?, ?)');
+      try {
+        SEED.forEach(function (r) { stmt.run([r.title, r.amount, r.done ? 1 : 0, DEFAULT_MONTH]); });
+      } finally {
+        stmt.free();
+      }
+    },
+
+    all: function (sql, params) {
+      var stmt = this.db.prepare(sql);
+      var rows = [];
+      try {
+        stmt.bind(params || []);
+        while (stmt.step()) rows.push(stmt.getAsObject());
+      } finally {
+        stmt.free();
+      }
+      return rows;
+    },
+
+    list: function (month) {
+      return this.all('SELECT id, title, amount, done, month FROM expenses WHERE month = ? ORDER BY id ASC', [month])
+        .map(function (r) {
+          return { id: r.id, title: r.title, amount: Number(r.amount), done: Number(r.done), month: r.month };
+        });
+    },
+
+    // Разбивка по всем месяцам одной выборкой: суммы и счётчики для выпадающего списка и итога.
+    monthStats: function () {
+      var out = {};
+      this.all(
+        'SELECT month, COUNT(*) AS cnt, SUM(amount) AS total, ' +
+        'SUM(CASE WHEN done = 1 THEN amount ELSE 0 END) AS paid ' +
+        'FROM expenses GROUP BY month'
+      ).forEach(function (r) {
+        out[r.month] = {
+          count: Number(r.cnt) || 0,
+          total: Number(r.total) || 0,
+          paid: Number(r.paid) || 0
+        };
+      });
+      return out;
+    },
+
+    // Запись на несколько месяцев — это несколько строк в БД, по одной на каждый месяц.
+    // entries = [{ month, amount }]: суммы могут различаться (остаток от деления — в последнем).
+    addMany: function (title, entries) {
+      var self = this;
+      var ids = [];
+
+      this.db.run('BEGIN');
+      try {
+        entries.forEach(function (entry) {
+          self.db.run('INSERT INTO expenses (title, amount, done, month) VALUES (?, ?, 0, ?)',
+            [title, entry.amount, entry.month]);
+          var res = self.all('SELECT last_insert_rowid() AS id');
+          if (res.length) ids.push(Number(res[0].id));
+        });
+        this.db.run('COMMIT');
+      } catch (e) {
+        try { this.db.run('ROLLBACK'); } catch (e2) { /* откат уже произошёл */ }
+        throw e;
+      }
+
+      this.persist();
+      return ids;
+    },
+
+    removeMany: function (ids) {
+      if (!ids || !ids.length) return;
+      var placeholders = ids.map(function () { return '?'; }).join(', ');
+      this.db.run('DELETE FROM expenses WHERE id IN (' + placeholders + ')', ids);
+      this.persist();
+    },
+
+    setDone: function (id, done) {
+      this.db.run('UPDATE expenses SET done = ? WHERE id = ?', [done ? 1 : 0, id]);
+      this.persist();
+    },
+
+    remove: function (id) {
+      this.db.run('DELETE FROM expenses WHERE id = ?', [id]);
+      this.persist();
+    },
+
+    restore: function (row) {
+      try {
+        this.db.run('INSERT INTO expenses (id, title, amount, done, month) VALUES (?, ?, ?, ?, ?)',
+          [row.id, row.title, row.amount, row.done ? 1 : 0, row.month]);
+      } catch (e) {
+        this.db.run('INSERT INTO expenses (title, amount, done, month) VALUES (?, ?, ?, ?)',
+          [row.title, row.amount, row.done ? 1 : 0, row.month]);
+      }
+      this.persist();
+    },
+
+    persist: function () {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, bytesToBase64(this.db.export()));
+        this.storageOk = true;
+      } catch (e) {
+        this.storageOk = false;
+      }
+      return this.storageOk;
+    }
+  };
+
+  /* ---------- Vue app ---------- */
+
+  Vue.createApp({
+    data: function () {
+      return {
+        ready: false,
+        fatal: '',
+        persistError: false,
+        months: MONTHS,
+        selectedMonth: readSavedMonth(),
+        monthStats: {},
+        rows: [],
+        filter: 'all',
+        filters: [
+          { id: 'all', label: 'Все' },
+          { id: 'todo', label: 'К оплате' },
+          { id: 'done', label: 'Оплачено' }
+        ],
+        form: { title: '', amount: '', monthsCount: 1, split: false },
+        formError: '',
+        lastAddedId: null,
+        toast: null,
+        toastTimer: null
+      };
+    },
+
+    computed: {
+      month: function () { return monthByKey(this.selectedMonth); },
+      monthTitle: function () { return this.month.title; },
+      monthInCase: function () { return this.month.inCase; },
+      // Название месяца без года: одинаково годится для «добавить в декабрь» и «всего за декабрь».
+      monthAccusative: function () { return this.month.title.split(' ')[0].toLowerCase(); },
+
+      monthIndex: function () {
+        for (var i = 0; i < this.months.length; i++) {
+          if (this.months[i].key === this.selectedMonth) return i;
+        }
+        return 0;
+      },
+
+      // Сколько месяцев можно охватить, начиная с выбранного, — до последнего месяца в MONTHS.
+      maxMonths: function () { return this.months.length - this.monthIndex; },
+
+      rangeEndMonth: function () {
+        var idx = this.monthIndex + (Number(this.form.monthsCount) || 1) - 1;
+        if (idx > this.months.length - 1) idx = this.months.length - 1;
+        return this.months[idx];
+      },
+
+      lastMonthTitle: function () { return this.months[this.months.length - 1].title; },
+
+      sliderFill: function () {
+        var max = this.maxMonths;
+        if (max < 2) return 100;
+        var count = Math.min(Math.max(1, Number(this.form.monthsCount) || 1), max);
+        return (count - 1) / (max - 1) * 100;
+      },
+
+      previewAmount: function () { return parseAmount(this.form.amount); },
+
+      // Дробим сумму, только если чекбокс включён и месяцев больше одного.
+      splitActive: function () {
+        return !!this.form.split && Number(this.form.monthsCount) > 1;
+      },
+
+      // Раскладка суммы по месяцам: каждый месяц — ceil(сумма / месяцев),
+      // последний месяц забирает разницу, чтобы итог точно совпал с введённой суммой.
+      splitShare: function () {
+        var amount = this.previewAmount;
+        var count = Number(this.form.monthsCount) || 1;
+        if (amount === null || !this.splitActive || count < 2) return null;
+
+        // Не даём остатку уйти в минус: последнему месяцу должно остаться хотя бы 1 ₽.
+        var per = Math.min(Math.ceil(amount / count), Math.floor((amount - 1) / (count - 1)));
+        per = Math.max(per, 1);
+
+        var last = Math.round((amount - per * (count - 1)) * 100) / 100;
+        return { per: per, last: last, same: Math.abs(last - per) < 0.005 };
+      },
+
+      perMonthAmount: function () {
+        var amount = this.previewAmount;
+        if (amount === null) return null;
+        if (!this.splitActive) return amount;
+        return this.splitShare ? this.splitShare.per : amount;
+      },
+
+      lastMonthAmount: function () {
+        var amount = this.previewAmount;
+        if (amount === null) return null;
+        if (!this.splitActive) return amount;
+        return this.splitShare ? this.splitShare.last : amount;
+      },
+
+      // Итог серии: при разделении — ровно введённая сумма (разница уходит в последний месяц).
+      seriesTotal: function () {
+        var amount = this.previewAmount;
+        if (amount === null) return null;
+        if (this.splitActive) return amount;
+        return amount * (Number(this.form.monthsCount) || 1);
+      },
+
+      rangeAria: function () {
+        var count = Number(this.form.monthsCount) || 1;
+        if (count <= 1) return 'Только ' + this.monthTitle.toLowerCase();
+        return count + ' ' + this.plural(count, 'месяц', 'месяца', 'месяцев') + ': ' +
+          this.monthTitle.toLowerCase() + ' — ' + this.rangeEndMonth.title.toLowerCase();
+      },
+
+      // Опции выпадающего списка: месяц + его итог, чтобы разбивка была видна сразу.
+      monthOptions: function () {
+        var out = [];
+        for (var i = 0; i < this.months.length; i++) {
+          var key = this.months[i].key;
+          var stat = this.monthStats[key];
+          out.push({
+            key: key,
+            title: this.months[i].title,
+            count: stat ? stat.count : 0,
+            total: stat ? stat.total : 0
+          });
+        }
+        return out;
+      },
+
+      grandTotal: function () {
+        var acc = 0;
+        for (var i = 0; i < this.months.length; i++) {
+          var stat = this.monthStats[this.months[i].key];
+          acc += stat ? stat.total : 0;
+        }
+        return acc;
+      },
+
+      grandPaid: function () {
+        var acc = 0;
+        for (var i = 0; i < this.months.length; i++) {
+          var stat = this.monthStats[this.months[i].key];
+          acc += stat ? stat.paid : 0;
+        }
+        return acc;
+      },
+
+      allCount: function () { return this.rows.length; },
+      doneCount: function () { return this.rows.filter(isDone).length; },
+      todoCount: function () { return this.rows.length - this.doneCount; },
+      total: function () { return sum(this.rows); },
+      paid: function () { return sum(this.rows.filter(isDone)); },
+      left: function () { return sum(this.rows.filter(function (r) { return !isDone(r); })); },
+      paidPercent: function () {
+        return this.total > 0 ? Math.min(100, (this.paid / this.total) * 100) : 0;
+      },
+      paidPercentText: function () { return Math.round(this.paidPercent); },
+      maxAmount: function () {
+        var max = this.rows.reduce(function (m, r) { return Math.max(m, r.amount); }, 0);
+        return max || 1;
+      },
+      chartRows: function () {
+        return this.rows.slice().sort(function (a, b) { return b.amount - a.amount; });
+      },
+      filtered: function () {
+        if (this.filter === 'done') return this.rows.filter(isDone);
+        if (this.filter === 'todo') return this.rows.filter(function (r) { return !isDone(r); });
+        return this.rows;
+      },
+      filteredSum: function () { return sum(this.filtered); }
+    },
+
+    watch: {
+      // Переключение месяца: у каждого месяца свой список, поэтому подгружаем его заново.
+      selectedMonth: function (value) {
+        this.filter = 'all';
+        this.formError = '';
+        this.form.title = '';
+        this.form.amount = '';
+        this.form.monthsCount = 1;
+        this.form.split = false;
+        this.lastAddedId = null;
+        this.hideToast();
+        if (this.ready) this.reload();
+        try { window.localStorage.setItem(MONTH_STORAGE_KEY, value); } catch (e) { /* не критично */ }
+      }
+    },
+
+    methods: {
+      money: function (v) { return formatMoney(v); },
+
+      reload: function () {
+        this.rows = store.list(this.selectedMonth);
+        this.monthStats = store.monthStats();
+        this.persistError = !store.storageOk;
+      },
+
+      isDone: isDone,
+
+      plural: function (n, one, few, many) {
+        var a = Math.abs(n) % 100;
+        var b = a % 10;
+        if (a > 10 && a < 20) return many;
+        if (b > 1 && b < 5) return few;
+        if (b === 1) return one;
+        return many;
+      },
+
+      barWidth: function (row) {
+        return Math.max(2, (row.amount / this.maxAmount) * 100);
+      },
+
+      countFor: function (id) {
+        if (id === 'done') return this.doneCount;
+        if (id === 'todo') return this.todoCount;
+        return this.allCount;
+      },
+
+      boot: function () {
+        var self = this;
+        return store.init().then(function () {
+          self.reload();
+          self.ready = true;
+        }).catch(function (e) {
+          console.error(e);
+          self.fatal = (e && e.message ? e.message : String(e));
+        });
+      },
+
+      addItem: function () {
+        var title = String(this.form.title || '').replace(/\s+/g, ' ').trim();
+        var amount = parseAmount(this.form.amount);
+        var count = Math.min(Math.max(1, Math.round(Number(this.form.monthsCount) || 1)), this.maxMonths);
+
+        if (!title) { this.formError = 'Укажите название траты.'; return; }
+        if (title.length > 80) { this.formError = 'Название должно быть короче 80 символов.'; return; }
+        if (amount === null) {
+          this.formError = 'Сумма должна быть положительным числом, например 1500 или 1500,50.';
+          return;
+        }
+
+        var monthsToCreate = [];
+        for (var i = this.monthIndex; i < this.monthIndex + count; i++) {
+          monthsToCreate.push(this.months[i].key);
+        }
+
+        // При разделении вводимая сумма — общая на период: каждый месяц получает
+        // ceil(сумма / месяцев), последний — остаток, чтобы итог совпал с вводом.
+        var splitActive = !!this.form.split && count > 1;
+        var share = null;
+        if (splitActive) {
+          var per = Math.min(Math.ceil(amount / count), Math.floor((amount - 1) / (count - 1)));
+          per = Math.max(per, 1);
+          var lastShare = Math.round((amount - per * (count - 1)) * 100) / 100;
+          if (lastShare < 0.01) {
+            this.formError = 'Слишком маленькая сумма для разделения: на ' + count + ' ' +
+              this.plural(count, 'месяц', 'месяца', 'месяцев') + ' нужно не меньше ' + count + ' ₽.';
+            return;
+          }
+          share = { per: per, last: lastShare, same: Math.abs(lastShare - per) < 0.005 };
+        }
+
+        var entries = [];
+        for (var j = 0; j < monthsToCreate.length; j++) {
+          entries.push({
+            month: monthsToCreate[j],
+            amount: share ? (j < count - 1 ? share.per : share.last) : amount
+          });
+        }
+
+        this.formError = '';
+        var ids = store.addMany(title, entries);
+        var self = this;
+
+        this.reload();
+        this.lastAddedId = ids.length ? ids[0] : null;
+        if (this.filter === 'done') this.filter = 'all';
+
+        this.form.title = '';
+        this.form.amount = '';
+        this.form.monthsCount = 1;
+        this.form.split = false;
+
+        // Одна запись на несколько месяцев видна в списке только текущим месяцем,
+        // поэтому подтверждаем создание тостом с отменой всей серии.
+        if (count > 1) {
+          var endMonth = this.months[this.monthIndex + count - 1];
+          this.showToast(
+            'Добавлено ' + count + ' ' + this.plural(count, 'запись', 'записи', 'записей') + ': ' +
+            this.monthTitle.toLowerCase() + ' — ' + endMonth.title.toLowerCase() +
+            (share ? ', по ' + this.money(share.per) +
+              (share.same ? '' : ', последний — ' + this.money(share.last)) : ''),
+            'Отменить',
+            function () {
+              store.removeMany(ids);
+              self.reload();
+            },
+            8000
+          );
+        }
+
+        setTimeout(function () { self.lastAddedId = null; }, 1200);
+        this.$nextTick(function () {
+          if (self.$refs.titleInput) self.$refs.titleInput.focus();
+        });
+      },
+
+      toggle: function (row, checked) {
+        store.setDone(row.id, checked);
+        this.reload();
+      },
+
+      remove: function (row) {
+        var self = this;
+        store.remove(row.id);
+        this.reload();
+
+        this.showToast('Удалено: «' + row.title + '»', 'Отменить', function () {
+          store.restore(row);
+          self.reload();
+        }, 6000);
+      },
+
+      showToast: function (text, actionLabel, action, ms) {
+        var self = this;
+        this.toast = { text: text, actionLabel: actionLabel || '', action: action || null };
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(function () {
+          self.toast = null;
+          self.toastTimer = null;
+        }, ms || 6000);
+      },
+
+      hideToast: function () {
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = null;
+        this.toast = null;
+      },
+
+      runToastAction: function () {
+        var action = this.toast && this.toast.action;
+        this.hideToast();
+        if (action) action();
+      }
+    },
+
+    mounted: function () {
+      this.boot();
+    }
+  }).mount('#app');
+})();
+</script>
+</body>
+</html>
